@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/src/lib/supabase/server";
 import { ADMIN_EMAIL } from "@/app/admin/config";
 import { S3Client, ListObjectsV2Command, DeleteObjectsCommand } from "@aws-sdk/client-s3";
+import { PREFIXO_3D } from "@/src/lib/apresentacao3d";
 
 const r2 = new S3Client({
   region: "auto",
@@ -51,7 +52,8 @@ export async function POST() {
   for (const row of reunioesRes.data ?? []) if (row.ata_url) extractKey(row.ata_url);
 
   // 3. Identifica órfãos (existem no R2 mas não estão em nenhuma URL do banco)
-  const orphaned = [...allKeys].filter((k) => !referencedKeys.has(k));
+  // A apresentação 3D (apresentacao3d/) tem controle próprio e nunca entra nesta limpeza.
+  const orphaned = [...allKeys].filter((k) => !k.startsWith(PREFIXO_3D) && !referencedKeys.has(k));
 
   if (orphaned.length === 0) {
     return NextResponse.json({ deleted: 0 });

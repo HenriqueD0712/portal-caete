@@ -3,6 +3,7 @@
 import { createAdminClient } from "@/src/lib/supabase/server";
 import { createClient } from "@/src/lib/supabase/server";
 import { deleteFile, deleteAllClientFiles } from "@/src/lib/r2";
+import { apagar3D } from "@/src/lib/apresentacao3d";
 import { bustUserCache } from "@/src/lib/cache";
 import { usernameToEmail } from "@/src/config/auth";
 import { navigation } from "@/src/config/navigation";
@@ -14,6 +15,18 @@ async function checkAdmin() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || user.email !== ADMIN_EMAIL) throw new Error("Não autorizado");
+}
+
+// ── APRESENTAÇÃO 3D (app Caeté 3D) ─────────────────────────
+// Tira a apresentação 3D do portal (apaga só os arquivos apresentacao3d/<cliente>/).
+// A cópia completa continua no Google Drive. Não mexe nas apresentações do Canva.
+export async function remover3D(clienteId: string) {
+  await checkAdmin();
+  await apagar3D(clienteId);
+  await createAdminClient().from("apresentacoes3d").delete().eq("cliente_id", clienteId);
+  bustUserCache(clienteId);
+  revalidatePath(`/admin/clientes/${clienteId}`);
+  revalidatePath("/admin");
 }
 
 // ── CLIENTES ───────────────────────────────────────────────

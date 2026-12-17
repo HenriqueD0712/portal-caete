@@ -44,7 +44,7 @@ export async function deleteFile(chave: string) {
 
 /** Remove todos os arquivos de um cliente do R2 (todas as pastas) */
 export async function deleteAllClientFiles(clienteId: string) {
-  const prefixes = ["panoramas/", "arquivos/", "reunioes/", "cuidados/"];
+  const prefixes = ["panoramas/", "arquivos/", "reunioes/", "cuidados/", "apresentacao3d/"];
 
   for (const prefix of prefixes) {
     let continuationToken: string | undefined;

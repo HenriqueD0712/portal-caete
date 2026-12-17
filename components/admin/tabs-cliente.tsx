@@ -15,8 +15,9 @@ import {
   saveReuniao, updateReuniao, deleteReuniao,
   saveReuniaoAgendada, updateReuniaoAgendada, deleteReuniaoAgendada,
   saveCuidado, updateCuidado, deleteCuidado,
-  changeClientPassword, reorderPanoramas,
+  changeClientPassword, reorderPanoramas, remover3D,
 } from "@/app/admin/actions";
+import { removerAPartirDe, MESES_RETENCAO_3D } from "@/src/lib/apresentacao3d-datas";
 import { VisibilidadeCard, Link360Card } from "@/components/admin/visibilidade-cards";
 import { ABA_PREFIX, abaLabel, abaSlug, categoriaLabel, isAba } from "@/src/config/abas";
 
@@ -37,6 +38,7 @@ type Cuidado = { id: string; material: string; descricao: string; ordem: number 
 
 type ClientData = {
   config?: { secoes_ocultas: string[]; link360_token: string | null; link360_ativo: boolean } | null;
+  apresentacao3d?: { versao: string; projeto: string | null; tamanho_bytes: number; publicado_em: string } | null;
   profile: Profile;
   arquivos: Arquivo[];
   panoramas: Arquivo[];
@@ -816,8 +818,49 @@ export function TabsCliente({ clienteId, initialData }: { clienteId: string; ini
       run(async () => { await updateArquivo(id, { nome: editNome, url: editUrl }, clienteId); cancelEdit(); });
     }
 
+    const ap3d = data.apresentacao3d;
+    const removerEm = removerAPartirDe(data.profile.data_entrega_executivo);
+    const venceu = !!removerEm && removerEm.getTime() < Date.now();
+
     return (
       <div className="space-y-4">
+        <Card>
+          <SectionTitle>Apresentação 3D interativa (app Caeté 3D)</SectionTitle>
+          {!ap3d ? (
+            <p className="text-xs text-[var(--muted-foreground)]">
+              Nenhuma apresentação 3D enviada para este cliente. Envie pelo app Caeté 3D (botão &quot;Enviar ao portal&quot;).
+              As apresentações do Canva abaixo continuam valendo normalmente.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              <div className="text-sm">
+                <p className="font-medium">{ap3d.projeto || "Apresentação 3D"}</p>
+                <p className="text-xs text-[var(--muted-foreground)]">
+                  Publicada em {new Date(ap3d.publicado_em).toLocaleString("pt-BR")} · {(ap3d.tamanho_bytes / 1024 / 1024).toFixed(0)} MB no R2
+                </p>
+                <p className={`text-xs mt-1 ${venceu ? "text-red-600 font-medium" : "text-[var(--muted-foreground)]"}`}>
+                  {removerEm
+                    ? venceu
+                      ? `Já passou ${MESES_RETENCAO_3D} meses da entrega do executivo. Pode remover do portal (a cópia completa está no Google Drive).`
+                      : `Pode sair do portal a partir de ${removerEm.toLocaleDateString("pt-BR")} (${MESES_RETENCAO_3D} meses após a entrega do executivo).`
+                    : `Sem data de entrega do executivo: preencha para saber quando remover (${MESES_RETENCAO_3D} meses depois).`}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <a href={`/ver3d/${clienteId}/index.html?v=${ap3d.versao}`} target="_blank" rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-[var(--border)] hover:bg-[var(--creme-escuro)]">
+                  Ver como o cliente vê
+                </a>
+                <Btn variant="danger" disabled={isPending} onClick={() => {
+                  if (confirm("Remover a apresentação 3D deste cliente do portal? Os arquivos do R2 serão apagados (a cópia no Google Drive continua).")) {
+                    run(() => remover3D(clienteId));
+                  }
+                }}><Trash2 size={12} /> Remover do portal</Btn>
+              </div>
+            </div>
+          )}
+        </Card>
+
         <Card>
           <SectionTitle>Adicionar embed Canva / Visual 3D</SectionTitle>
           <div className="grid grid-cols-2 gap-3">

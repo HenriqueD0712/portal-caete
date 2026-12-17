@@ -42,7 +42,13 @@ export default async function AdminPage() {
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-2xl font-bold text-[var(--verde-escuro)]">{formatBytes(totalBytes)}</p>
-            <p className="text-xs text-[var(--muted-foreground)] mt-0.5 mb-3">Armazenamento usado no R2</p>
+            <p className="text-xs text-[var(--muted-foreground)] mt-0.5 mb-3">Armazenamento usado no R2 (grátis até 10 GB)</p>
+            {totalBytes > 8 * 1024 * 1024 * 1024 && (
+              <p className="text-xs text-red-600 font-medium mb-3">
+                Passou de 8 GB. Acima de 10 GB o Cloudflare cobra (cerca de US$ 0,015 por GB por mês).
+                Remova apresentações 3D de projetos entregues há mais de 6 meses (aba Mídias de cada cliente).
+              </p>
+            )}
             <CleanupR2Btn />
           </div>
         </div>
