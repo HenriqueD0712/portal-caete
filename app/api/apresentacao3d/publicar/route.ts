@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/src/lib/supabase/server";
-import { bustUserCache } from "@/src/lib/cache";
+import { revalidateTag } from "next/cache";
+import { userCacheTag } from "@/src/lib/cache";
 import { adminPeloToken, idValido, lerApresentacao, existe, apagar3D } from "@/src/lib/apresentacao3d";
 
 // Depois do envio: confere se todos os arquivos chegaram, troca a versão que o
@@ -32,7 +33,8 @@ export async function POST(req: NextRequest) {
   if (error) return NextResponse.json({ error: `Banco: ${error.message}` }, { status: 500 });
 
   await apagar3D(clienteId, new Set(Object.values(arquivos).map((a) => a.chave)));
-  bustUserCache(clienteId);
+  // Em rotas de API o Next só aceita revalidateTag (updateTag é só para Server Actions).
+  revalidateTag(userCacheTag(clienteId), { expire: 0 });
 
   return NextResponse.json({ ok: true, url: `${req.nextUrl.origin}/dashboard/midias/visual` });
 }
